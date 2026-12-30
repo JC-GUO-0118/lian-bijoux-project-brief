@@ -323,8 +323,8 @@
     root.innerHTML = `
       <div class="amb-bar">
         <div class="amb-seg" role="group" aria-label="切换时期氛围">
-          <button type="button" data-amb-mode="soldes" aria-pressed="${isSoldes}">冬促氛围版（1月6日 08:00 起）</button>
-          <button type="button" data-amb-mode="nouvel-an" aria-pressed="${!isSoldes}">元旦纯正价版（12/31–01/05）</button>
+          <button type="button" data-amb-mode="soldes" aria-pressed="${isSoldes}">冬促氛围（1月6日起）</button>
+          <button type="button" data-amb-mode="nouvel-an" aria-pressed="${!isSoldes}">元旦正价（12月31—1月5日）</button>
         </div>
         <div class="amb-seg" role="group" aria-label="切换预览设备">
           <button type="button" data-amb-dev="pc" aria-pressed="${device === 'pc'}">电脑</button>
