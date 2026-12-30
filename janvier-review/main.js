@@ -72,7 +72,7 @@ const copy=(key,i,defaults=false)=>{
   tag:deal?'Soldes d’hiver':'Nouvel An',
   headline:campaign[key][i][3],
   sub:deal?'Remise automatique au panier · Du 6 janv. au 9 fév.':'',
-  deal:deal?'Jusqu’à −50 %':'',
+  deal:deal?'Jusqu’à −60 %':'',
   cta:campaign[key][i][4],
   note:''
  };
@@ -82,7 +82,7 @@ function updateMirrorDelivery(key){
  const el=$('mirror-top').querySelector('.delivery');
  if(!el)return;
  el.innerHTML=key==='soldes'
-  ?'<span>✦</span> Soldes d’hiver · Sélection d’archives à prix doux · Remise automatique au panier'
+  ?'<span>✦</span> Soldes d’hiver · Jusqu’à −60 % · Remise automatique au panier'
   :'<span>✦</span> Bonne année 2027 · Expédié depuis Paris (24–48h) · Livraison offerte dès 89 €';
 }
 const pic=(id,m)=>'assets/'+id+(m?'-m':'-pc')+'.webp';
@@ -151,8 +151,9 @@ const group=document.createElement('label');group.append('标题参考',template
 const dealSelect=document.createElement('select');
 dealSelect.setAttribute('aria-label','切换合规折扣文案');
 [
- ['','选择合规折扣参考…'],
- ['Jusqu’à −50 %','Jusqu’à −50 %（相对圣诞基准价）'],
+ ['','选择折扣文案参考…'],
+ ['Jusqu’à −60 %','Jusqu’à −60 %（按吊牌原价直标 · 默认）'],
+ ['Jusqu’à −50 %','Jusqu’à −50 %（按圣诞 85 折 30 天基准保守标）'],
  ['Sélection d’archives · Prix doux','Sélection d’archives · Prix doux（无百分比）'],
  ['À partir de 47,40 € au panier','À partir de 47,40 € au panier（一口价起）'],
  ['__EMPTY__','留空（仅显主副标题）']
@@ -294,7 +295,7 @@ function feedback(){
   });
  }
  if(state.notes.trim())lines.push('','其他意见　'+state.notes.trim());
- lines.push('','整站视觉氛围　元旦纯正价版（12/31–01/05）+ 冬促法式轻奢克制四件套（01/06 08:00 CET 起）');
+ lines.push('','整站视觉氛围　元旦纯正价版（12/31–01/05）+ 冬促酒红点缀氛围版（01/06 08:00 CET 起，右上角 SOLDES 标、吊牌价划线 + 酒红现价与 −60%/−40%/−20% 徽章、按档位切换）');
  return lines.join('\n');
 }
 function showResults(){
@@ -315,7 +316,7 @@ function showResults(){
   edit.onclick=()=>{result.close();if(picked)state.positions[key]=index;navigate(key)};
   line.append(desc,edit);$('choices').append(line);
  }
- $('ambiance-summary').innerHTML='<strong>整站视觉氛围：</strong>元旦纯正价版（12/31–01/05）+ 冬促法式轻奢克制四件套（01/06 08:00 CET 起，默认墨绿实付一口价角标、47–65 € 优选置顶）';
+ $('ambiance-summary').innerHTML='<strong>整站视觉氛围：</strong>元旦纯正价版（12/31–01/05）+ 冬促酒红点缀氛围版（01/06 08:00 CET 起，右上角 SOLDES 标、吊牌价划线 + 酒红现价与 −60%/−40%/−20% 徽章、支持按档位一键切换）';
  $('notes').value=state.notes;
  $('manual').hidden=true;
  $('copyhint').textContent=stored?'选稿只保存在当前浏览器。复制后粘贴到微信，即可发给设计师。':'此浏览器限制了本地保存，请在离开前复制反馈。';

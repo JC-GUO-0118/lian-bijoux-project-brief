@@ -28,6 +28,8 @@
   let chosen={}, mode='all', order='default', focused=null, index=0;
   let priceView='normal', tierFilter='all';
   const metaOf = sku => window.SOLDES_META?.[sku] || null;
+  const tierPct = pool => ({B1:60, B2:40, A2C:20}[pool] || 0);
+  const fmtEur = v => Number(v).toFixed(2).replace('.',',') + ' €';
   const fieldOptions = (key) => {
     if(key==='price') return '<div class="jg-bounds"><label>De (€)<input type="number" inputmode="decimal" min="0" max="'+maxPrice+'" placeholder="0" id="jg-min"></label><label>À (€)<input type="number" inputmode="decimal" min="0" max="'+maxPrice+'" placeholder="'+maxPrice+'" id="jg-max"></label></div>';
     const options=key==='category'?Object.keys(categories):[...new Set(db.flatMap(p=>attrs(p,key)))];
@@ -35,11 +37,11 @@
   };
   const tierFilters = [
     ['all','全部 97 款'],
-    ['B1','B1 4折 (47,60–51,60 €)'],
-    ['B2','B2 6折 (47,40–65,40 €)'],
-    ['A2C','A2+C 8折'],
-    ['A1','A1 正价不降'],
-    ['instock','仅看在库 (96)']
+    ['B1','−60 %（4折 · 11款）'],
+    ['B2','−40 %（6折 · 10款）'],
+    ['A2C','−20 %（8折 · 66款）'],
+    ['A1','正价不降（9款）'],
+    ['instock','仅看在库（96款）']
   ];
   g.lang='fr';
   g.innerHTML=`
@@ -122,21 +124,23 @@
     const main=p.images[0], alternate=p.images[1];
     const swatch=p.stone.includes('Jade naturel')?'jade':p.material.includes('doré')?'gold':'silver';
     const sm=metaOf(p.sku);
-    let flag='', pill='';
+    const pct=sm?tierPct(sm.pool):0;
+    const isSoldesItem=priceView==='soldes' && sm && !sm.soldOut && pct>0;
+    let flag='', saleBadge='', priceBlock='<span class="jg-eur">'+prices(p)+'</span>';
     if(sm){
       if(sm.soldOut) flag='<span class="jg-media-flag danger" lang="zh-CN">已售罄</span>';
-      else if(priceView==='soldes' && (sm.pool==='B1'||sm.pool==='B2')) flag='<span class="jg-media-flag" lang="zh-CN">'+esc(sm.tierZh)+'</span>';
       else if(sm.lowStockAlert) flag='<span class="jg-media-flag warn" lang="zh-CN">'+esc(sm.lowStockAlert)+'</span>';
     }
-    if(priceView==='soldes' && sm){
-      if(sm.soldOut) pill='<span class="jg-soldes-pill soldout">Épuisé · 集合排除</span>';
-      else if(sm.pool==='B1'||sm.pool==='B2') pill='<span class="jg-soldes-pill b-tier">'+esc(sm.badgeFr)+'</span>';
-      else if(sm.pool==='A2C') pill='<span class="jg-soldes-pill c-tier">'+esc(sm.badgeFr)+'</span>';
-      else if(sm.pool==='A1') pill='<span class="jg-soldes-pill a-tier">Plein tarif · 正价不降</span>';
+    if(isSoldesItem){
+      saleBadge='<span class="jg-sale-badge">SOLDES</span>';
+      priceBlock='<span class="jg-sale-price"><s class="jg-orig">'+fmtEur(sm.origPrice||p.price)+'</s><strong class="jg-now">'+fmtEur(sm.soldesPrice)+'</strong><span class="jg-off'+(sm.pool==='B1'?' max':'')+'">−'+pct+' %</span></span>';
+    }else if(priceView==='soldes' && sm){
+      if(sm.soldOut) priceBlock='<span class="jg-eur">'+prices(p)+'</span><span class="jg-soldes-pill soldout">Épuisé · 集合排除</span>';
+      else if(sm.pool==='A1') priceBlock='<span class="jg-eur">'+prices(p)+'</span><span class="jg-soldes-pill a-tier">Plein tarif · 正价不降</span>';
     }
     return `<button type="button" class="jg-item" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(p.sku)}, ${prices(p)}">
-      <span class="jg-media">${flag}<img src="${esc(main)}" loading="${i<6?'eager':'lazy'}" width="768" height="768" decoding="async" alt="${esc(p.name)}">${alternate?'<img loading="lazy" decoding="async" src="'+esc(alternate)+'" width="768" height="768" alt="">':''}</span>
-      <span class="jg-info"><span class="jg-title">${esc(p.name)}</span><span class="jg-mat">${esc(p.material)}</span><span class="jg-eur">${prices(p)}</span>${pill}<span class="jg-tone ${swatch}" aria-hidden="true"></span></span>
+      <span class="jg-media">${flag}${saleBadge}<img src="${esc(main)}" loading="${i<6?'eager':'lazy'}" width="768" height="768" decoding="async" alt="${esc(p.name)}">${alternate?'<img loading="lazy" decoding="async" src="'+esc(alternate)+'" width="768" height="768" alt="">':''}</span>
+      <span class="jg-info"><span class="jg-title">${esc(p.name)}</span><span class="jg-mat">${esc(p.material)}</span>${priceBlock}<span class="jg-tone ${swatch}" aria-hidden="true"></span></span>
     </button>`;
   }
   function draw(){
@@ -242,19 +246,25 @@
   function inspect(p){
     focused=p;
     const sm=metaOf(p.sku);
+    const pct=sm?tierPct(sm.pool):0;
     $('#jg-name').textContent=p.name;
     $('.jg-ref').textContent=categories[p.category]+' · '+p.sku.replaceAll('+',' / ')+(sm?' · '+sm.zhName:'');
     $('.jg-material').textContent=p.material;
-    $('.jg-price').textContent=prices(p);
+    const priceEl=$('.jg-price');
+    if(priceView==='soldes' && sm && !sm.soldOut && pct>0){
+      priceEl.innerHTML='<span class="jg-sale-price jg-sale-price--pdp"><s class="jg-orig">'+fmtEur(sm.origPrice||p.price)+'</s><strong class="jg-now">'+fmtEur(sm.soldesPrice)+'</strong><span class="jg-off'+(sm.pool==='B1'?' max':'')+'">−'+pct+' %</span></span>';
+    }else{
+      priceEl.textContent=prices(p);
+    }
     const tierEl=$('.jg-pdp-tier'), metaEl=$('.jg-pdp-meta');
     if(sm && (priceView==='soldes' || sm.soldOut)){
       tierEl.hidden=false;
-      tierEl.className='jg-pdp-tier'+(sm.soldOut?' soldout':'');
+      tierEl.className='jg-pdp-tier'+(sm.soldOut?' soldout':pct>0?' soldes':'');
       tierEl.textContent=sm.soldOut
         ?'当前已售罄（0 库存），1 月 6 日冬促集合自动排除。'
         :sm.pool==='A1'
         ?'A1 红人主力池：冬促守正价不降价，零促销角标。'
-        :sm.tierZh+' · '+sm.badgeFr+'（不划掉吊牌原价，自动在购物车结算）。';
+        :sm.tierZh+' · 按 100% 吊牌价直算（自动在购物车结算）。';
     }else{
       tierEl.hidden=true;
     }

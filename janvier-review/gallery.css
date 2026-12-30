@@ -59,7 +59,17 @@
 #gallery .jg-stock-summary{font-size:12.5px;color:#5c6563}
 #gallery .jg-tier-bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 #gallery .jg-tier-bar button{padding:6px 11px;border:1px solid #d5d7d3;border-radius:999px;font-size:12px;color:#3d4948;background:#fff;white-space:nowrap}
-#gallery .jg-tier-bar button[aria-pressed=true]{background:#1d4c50;border-color:#1d4c50;color:#fff;font-weight:500}
+#gallery .jg-tier-bar button[aria-pressed=true]{background:#8b2635;border-color:#8b2635;color:#fff;font-weight:600}
+#gallery .jg-sale-badge{position:absolute;top:8px;right:8px;z-index:2;padding:4px 8px;border-radius:2px;background:#8b2635;color:#fff;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:1.1;box-shadow:0 2px 6px rgba(111,28,41,.22)}
+#gallery .jg-sale-price{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:nowrap;min-width:0;font-variant-numeric:tabular-nums}
+#gallery .jg-orig{font-size:12px;color:#9a948d;text-decoration:line-through;text-decoration-thickness:1px;white-space:nowrap}
+#gallery .jg-now{font-size:14.5px;font-weight:650;color:#8b2635;white-space:nowrap}
+#gallery .jg-off{margin-left:auto;display:inline-flex;align-items:center;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:650;line-height:1.3;white-space:nowrap;background:#f9ecee;color:#8b2635;border:1px solid #e3bcc3}
+#gallery .jg-off.max{background:#8b2635;color:#fff;border-color:#8b2635}
+#gallery .jg-sale-price--pdp{justify-content:flex-start;gap:10px;padding-top:0}
+#gallery .jg-sale-price--pdp .jg-orig{font-size:14px}
+#gallery .jg-sale-price--pdp .jg-now{font-size:20px}
+#gallery .jg-sale-price--pdp .jg-off{margin-left:4px;font-size:12px;padding:3px 9px}
 #gallery .jg-soldes-pill{display:inline-flex;align-items:center;align-self:flex-start;margin-top:6px;padding:3px 7px;border-radius:3px;font-size:11px;font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums}
 #gallery .jg-soldes-pill.b-tier{background:#edf4f3;border:1px solid rgba(29,76,80,.26);color:#1d4c50}
 #gallery .jg-soldes-pill.c-tier{background:#f7f4ef;border:1px solid #ddd6ca;color:#5e5448}
@@ -69,6 +79,7 @@
 #gallery .jg-media-flag.warn{background:#fff8eb;color:#9a5200}
 #gallery .jg-media-flag.danger{background:#fef3f2;color:#b42318}
 #gallery .jg-pdp-tier{margin:12px 0 6px;padding:10px 12px;border-radius:4px;font-size:13px;line-height:1.45;background:#f7f4ef;border-left:3px solid #1d4c50;color:#243839}
+#gallery .jg-pdp-tier.soldes{background:#f9ecee;border-left-color:#8b2635;color:#6f1c29}
 #gallery .jg-pdp-tier.soldout{background:#fef3f2;border-left-color:#b42318;color:#912018}
 #gallery .jg-pdp-meta{font-size:12.5px;color:#5c6665;margin:4px 0 10px}
 @media(hover:hover){
@@ -132,6 +143,11 @@ body:has(#gallery dialog[open]){overflow:hidden}
  #gallery .jg-info{padding-top:14px}
  #gallery .jg-title{font-size:13.5px}
  #gallery .jg-mat{min-height:43px;font-size:12px}
+ #gallery .jg-sale-badge{top:6px;right:6px;font-size:9px;padding:3px 6px}
+ #gallery .jg-sale-price:not(.jg-sale-price--pdp){gap:4px}
+ #gallery .jg-sale-price:not(.jg-sale-price--pdp) .jg-orig{font-size:10.5px}
+ #gallery .jg-sale-price:not(.jg-sale-price--pdp) .jg-now{font-size:12.5px}
+ #gallery .jg-sale-price:not(.jg-sale-price--pdp) .jg-off{font-size:10px;padding:1.5px 4.5px}
  #gallery .jg-detail{display:block}
  #gallery .jg-enlarge{height:min(94vw,54dvh)}
  #gallery .jg-caption{padding:18px 20px 22px}

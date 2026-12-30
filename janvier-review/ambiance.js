@@ -5,12 +5,21 @@
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = (v) => Number(v).toFixed(2).replace('.', ',') + ' €';
 
-  const B1_B2_FEATURED = ['B12', 'N16', 'B14', 'N11', 'B13', 'E36', 'N15', 'E41'];
+  const tierPct = (pool) => ({ B1: 60, B2: 40, A2C: 20 }[pool] || 0);
+  const tierDiscountLabel = (pool) => {
+    const pct = tierPct(pool);
+    return pct ? `−${pct} %` : '';
+  };
+
+  const POOL_RANK = { B1: 0, B2: 1, A2C: 2 };
+  const FEATURED_ORDER = ['B12', 'N16', 'B14', 'N11', 'B13', 'E36', 'N15', 'E41', 'R20', 'R4', 'E17', 'R11'];
   const A1_ICONS = ['N9+N14', 'R15', 'R12', 'E16'];
-  const A2C_SOFT = ['R20', 'R4', 'E17', 'R11'];
   const NY_BESTSELLERS = ['N9+N14', 'R15', 'R25+R26', 'E16', 'R12', 'R6-SV+R6-GD', 'R7-SV+R7-GD', 'R9-SV+R9-GD'];
+  const COLLAPSE_LIMIT = 12;
 
   let mode = 'soldes'; // 'soldes' | 'nouvel-an'
+  let soldesTier = 'all'; // 'all' | 'B1' | 'B2' | 'A2C'
+  let expanded = false;
   let manualDev = false;
   const smallMq = matchMedia('(max-width: 600px)');
   let device = smallMq.matches ? 'm' : 'pc';   // 'pc' | 'm'
@@ -25,35 +34,72 @@
     return window.CATALOG.find((p) => p.sku === sku);
   }
 
+  function getSoldesItems(tierFilter) {
+    return window.CATALOG
+      .map((p) => ({ p, meta: window.SOLDES_META?.[p.sku] }))
+      .filter(({ meta }) => {
+        if (!meta || meta.soldOut || !tierPct(meta.pool)) return false;
+        if (tierFilter !== 'all' && meta.pool !== tierFilter) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const ra = POOL_RANK[a.meta.pool] ?? 9;
+        const rb = POOL_RANK[b.meta.pool] ?? 9;
+        if (ra !== rb) return ra - rb;
+        const fa = FEATURED_ORDER.indexOf(a.p.sku);
+        const fb = FEATURED_ORDER.indexOf(b.p.sku);
+        const ia = fa === -1 ? 999 : fa;
+        const ib = fb === -1 ? 999 : fb;
+        if (ia !== ib) return ia - ib;
+        if ((b.meta.liveStock || 0) !== (a.meta.liveStock || 0)) {
+          return (b.meta.liveStock || 0) - (a.meta.liveStock || 0);
+        }
+        return Number(a.meta.soldesPrice || a.p.price) - Number(b.meta.soldesPrice || b.p.price);
+      });
+  }
+
+  function formatPriceRange(items) {
+    if (!items.length) return '';
+    const prices = items.map(({ p, meta }) => Number(meta.soldesPrice ?? p.price));
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
+    return minP === maxP ? eur(minP) : `${eur(minP)} – ${eur(maxP)}`;
+  }
+
   function cardHtml(sku, showSoldes) {
     const p = getProd(sku);
     const meta = window.SOLDES_META?.[sku] || {};
     if (!p) return '';
     const img = p.images?.[0] || '';
-    const isB = meta.pool === 'B1' || meta.pool === 'B2';
-    const ref30 = showSoldes && isB && meta.origPrice
-      ? `<div class="amb-card-ref30">Prix réf. 30 j : ${eur(meta.origPrice * 0.85)}</div>`
-      : '';
-    const pill = showSoldes && meta.badgeFr
-      ? `<span class="amb-pill ${isB ? 'amb-pill--soldes' : 'amb-pill--doux'}">${esc(meta.badgeFr)}</span>`
-      : '';
-    const tag = showSoldes && isB
-      ? `<span class="amb-card-tag">Archives</span>`
+    const pct = tierPct(meta.pool);
+    const isPromo = showSoldes && pct > 0 && !meta.soldOut;
+    const orig = Number(meta.origPrice ?? p.price);
+    const sale = Number(meta.soldesPrice ?? p.price);
+
+    const badge = isPromo
+      ? `<span class="amb-card-sale-badge">SOLDES</span>`
       : meta.soldOut
       ? `<span class="amb-card-tag amb-card-tag--warn">Épuisé</span>`
       : '';
+
+    const priceHtml = isPromo
+      ? `<div class="amb-price-line">
+          <s class="amb-price-orig">${eur(orig)}</s>
+          <strong class="amb-price-sale">${eur(sale)}</strong>
+          <span class="amb-discount-chip${meta.pool === 'B1' ? ' amb-discount-chip--max' : ''}">${tierDiscountLabel(meta.pool)}</span>
+        </div>`
+      : `<div class="amb-card-price">${eur(p.price)}</div>`;
+
     return `
-      <article class="amb-card">
+      <article class="amb-card${isPromo ? ' amb-card--soldes' : ''}">
         <div class="amb-card-media">
           <img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" width="600" height="750">
-          ${tag}
+          ${badge}
         </div>
         <div class="amb-card-info">
           <div class="amb-card-title">${esc(p.name)}</div>
           <div class="amb-card-mat">${esc(p.material)}</div>
-          <div class="amb-card-price">${eur(p.price)}</div>
-          ${ref30}
-          ${pill}
+          ${priceHtml}
         </div>
       </article>
     `;
@@ -84,42 +130,86 @@
     const imgPath = `assets/${info.photoId}${device === 'm' ? '-m' : '-pc'}.webp`;
 
     const deliveryText = isSoldes
-      ? 'Soldes d’hiver · Sélection d’archives à prix doux · Remise automatique au panier'
+      ? 'Soldes d’hiver · Jusqu’à −60 % sur une sélection · Remise automatique au panier · Livraison offerte dès 89 €'
       : 'Bonne année 2027 · Expédié depuis Paris (24–48h) · Livraison offerte dès 89 €';
 
     const n16 = getProd('N16');
-    const n16Meta = window.SOLDES_META?.['N16'] || { soldesPrice: 51.6 };
+    const n16Meta = window.SOLDES_META?.['N16'] || { origPrice: 129, soldesPrice: 51.6 };
+
+    const allItems = getSoldesItems('all');
+    const b1Items = getSoldesItems('B1');
+    const b2Items = getSoldesItems('B2');
+    const a2cItems = getSoldesItems('A2C');
+    const activeItems =
+      soldesTier === 'B1' ? b1Items :
+      soldesTier === 'B2' ? b2Items :
+      soldesTier === 'A2C' ? a2cItems :
+      allItems;
+    const showMoreBtn = activeItems.length > COLLAPSE_LIMIT;
+    const visibleItems = showMoreBtn && !expanded ? activeItems.slice(0, COLLAPSE_LIMIT) : activeItems;
+
+    const tierMetaText =
+      soldesTier === 'all'
+        ? `${allItems.length} pièces · ${formatPriceRange(allItems)} · Classé par remise décroissante`
+        : `${activeItems.length} pièces · ${formatPriceRange(activeItems)}`;
+
+    const tierTabs = [
+      ['all', 'Tout voir', allItems.length, '全部在库参促款'],
+      ['B1', '−60 %', b1Items.length, 'B1 · 4折'],
+      ['B2', '−40 %', b2Items.length, 'B2 · 6折'],
+      ['A2C', '−20 %', a2cItems.length, 'A2+C · 8折']
+    ];
 
     const noteLine = isSoldes
-      ? `当前套用：<strong>冬促 ${esc(info.label)}</strong>（${esc(info.sku)}）· 显式标注近 30 天最低参考价（圣诞 85 折），无划掉 100% 吊牌价；精选款配墨绿实付一口价角标，经典正价款零促销标。`
+      ? `当前套用：<strong>冬促 ${esc(info.label)}</strong>（${esc(info.sku)}）· 卡片按 100% 吊牌价直划并配右上角 SOLDES 标、酒红现价与右侧 −60% / −40% / −20% 折扣标，支持按档位一键切换（1月24日前若需严格按圣诞 85 折 30 天基准合规，上线前可切换为 −50% 口径）。`
       : `当前套用：<strong>元旦 ${esc(info.label)}</strong>（${esc(info.sku)}）· 12 月 31 日—1 月 5 日纯正价新年祝福态，全站零 Soldes 字样，平稳承接元旦及节后浏览。`;
 
     const bodyHtml = isSoldes
       ? `
-        <section class="amb-intro-banner" lang="fr">
+        <section class="amb-intro-banner amb-intro-banner--soldes" lang="fr">
           <div>
-            <div class="amb-eyebrow">Soldes d’hiver · Du 6 janv. au 9 fév.</div>
-            <h2>Sélection d’archives à prix doux</h2>
-            <p>Des pièces de nos collections permanentes et d’archives, avec une remise appliquée automatiquement au panier — sans code à saisir. <em>Prix de référence des 30 derniers jours : −15 % sur le prix initial (offre de Noël terminée le 25 déc.).</em></p>
+            <div class="amb-eyebrow amb-eyebrow--soldes">Soldes d’hiver · Du 6 janv. au 9 fév.</div>
+            <h2>Jusqu’à −60 % sur nos créations</h2>
+            <p>Profitez de nos offres d’hiver sur une sélection de pièces en argent 925, jade naturel et perles de culture — remise appliquée automatiquement au panier.</p>
           </div>
           <div class="amb-trust-pills">
+            <span>Remise automatique</span>
             <span>Expédié de Paris · 24–48h</span>
             <span>Livraison offerte dès 89 €</span>
-            <span>Retours 14 jours</span>
           </div>
         </section>
 
-        <section class="amb-band amb-band--white" lang="fr">
+        <section class="amb-band amb-band--white" id="amb-soldes-shop" lang="fr">
           <div class="amb-section-head">
             <div>
-              <div class="amb-eyebrow">Pièces d’archives · 47,40 € – 65,40 € au panier</div>
-              <h2>Nos pièces phares des Soldes</h2>
+              <div class="amb-eyebrow amb-eyebrow--soldes">Sélection Soldes d’hiver</div>
+              <h2>Nos offres par remise</h2>
             </div>
-            <span>精选 47,40 € – 65,40 € 核心款置顶展示</span>
+            <span>点选折扣档位即时切换 · 按折扣力度降序排布</span>
+          </div>
+          <div class="amb-tier-bar">
+            <div class="amb-tier-tabs" role="group" aria-label="Filtrer par remise">
+              ${tierTabs
+                .map(
+                  ([key, label, cnt, title]) =>
+                    `<button type="button" data-soldes-tier="${key}" aria-pressed="${soldesTier === key}" title="${esc(title)}">${esc(label)} <span class="cnt">(${cnt})</span></button>`
+                )
+                .join('')}
+            </div>
+            <span class="amb-tier-meta">${esc(tierMetaText)}</span>
           </div>
           <div class="amb-grid-4">
-            ${B1_B2_FEATURED.map((s) => cardHtml(s, true)).join('')}
+            ${visibleItems.map(({ p }) => cardHtml(p.sku, true)).join('')}
           </div>
+          ${
+            showMoreBtn
+              ? `<div class="amb-more-wrap">
+                  <button type="button" class="amb-more-btn" data-amb-toggle-more>
+                    ${expanded ? 'Réduire la sélection' : `Voir les ${activeItems.length} pièces`}
+                  </button>
+                </div>`
+              : ''
+          }
         </section>
 
         <section class="amb-band amb-band--ivory amb-band--bordered" lang="fr">
@@ -128,46 +218,40 @@
               <div class="amb-eyebrow">Plein tarif · Nos signatures</div>
               <h2>Nos incontournables</h2>
             </div>
-            <span>9 款经典核心款保持正价 · 不挂促销角标</span>
+            <span>9 款经典核心款保持正价 · 零促销角标</span>
           </div>
           <div class="amb-grid-4">
             ${A1_ICONS.map((s) => cardHtml(s, false)).join('')}
           </div>
         </section>
 
-        <section class="amb-band amb-band--white amb-band--bordered" lang="fr">
-          <div class="amb-section-head">
-            <div>
-              <div class="amb-eyebrow">Offre d’hiver · Prix doux</div>
-              <h2>Sélection du quotidien (−20 % au panier)</h2>
-            </div>
-            <span>日常配饰轻礼遇 · 无划线克制呈现</span>
-          </div>
-          <div class="amb-grid-4">
-            ${A2C_SOFT.map((s) => cardHtml(s, true)).join('')}
-          </div>
-        </section>
-
-        <section class="amb-band amb-band--ivory amb-band--bordered" lang="zh-CN">
+        <section class="amb-band amb-band--white amb-band--bordered" lang="zh-CN">
           <div class="amb-section-head">
             <div>
               <div class="amb-eyebrow">PDP & Email · 转化闭环配套</div>
               <h2>商详页实付提示与弃购挽回邮件实景</h2>
             </div>
-            <span>补齐自动商品折在商品页不变价的转化短板</span>
+            <span>商详页与商品卡片统一划线原价、酒红现价与折扣标</span>
           </div>
           <div class="amb-split-2">
             <div class="amb-mockup" lang="fr">
               <div class="amb-mockup-label" lang="zh-CN">商详页购买区示意（以 B1 款 N16 为例）</div>
               <div class="amb-pdp">
-                <img src="${esc(n16?.images?.[0] || 'products/10.webp')}" alt="${esc(n16?.name || 'Reflet Doré')}">
+                <div class="amb-pdp-media">
+                  <img src="${esc(n16?.images?.[0] || 'products/10.webp')}" alt="${esc(n16?.name || 'Reflet Doré')}">
+                  <span class="amb-card-sale-badge">SOLDES</span>
+                </div>
                 <div>
                   <h3>${esc(n16?.name || 'Reflet Doré')}</h3>
                   <div class="amb-pdp-mat">${esc(n16?.material || 'Argent 925 doré, Perles de culture')}</div>
-                  <div class="amb-pdp-price">${eur(n16?.price || 129)} <span class="amb-card-ref30">· Prix réf. 30 j : ${eur((n16?.price || 129) * 0.85)}</span></div>
-                  <div class="amb-pdp-box">
-                    <strong>Prix Soldes : ${eur(n16Meta.soldesPrice)} au panier</strong><br>
-                    Remise appliquée automatiquement · Livraison offerte dès 89 € en France
+                  <div class="amb-price-line amb-price-line--pdp">
+                    <s class="amb-price-orig">${eur(n16Meta.origPrice ?? n16?.price ?? 129)}</s>
+                    <strong class="amb-price-sale">${eur(n16Meta.soldesPrice)}</strong>
+                    <span class="amb-discount-chip amb-discount-chip--max">−60 %</span>
+                  </div>
+                  <div class="amb-pdp-box amb-pdp-box--soldes">
+                    <strong>Remise de −60 % appliquée automatiquement au panier</strong><br>
+                    Livraison offerte dès 89 € en France
                   </div>
                   <div class="amb-pdp-cta">Ajouter au panier</div>
                   <div class="amb-pdp-meta">Expédition sous 24–48h depuis Paris · Retours faciles sous 14 jours · Si vous ajoutez une création plein tarif avec un code créateur (−15 %), la meilleure remise s’applique par pièce.</div>
@@ -179,12 +263,12 @@
               <div class="amb-email-shell" lang="fr">
                 <div class="amb-email-head">
                   <div><strong>Objet :</strong> Presque là ! Terminez votre commande chez Lian Bijoux Paris</div>
-                  <div><strong>Aperçu :</strong> Vos créations LIÁN vous attendent · Remise d’hiver automatique au panier.</div>
+                  <div><strong>Aperçu :</strong> Jusqu’à −60 % sur notre sélection d’hiver · Remise automatique au panier.</div>
                 </div>
                 <div class="amb-email-body">
                   <img src="lian.svg" alt="LIÁN Bijoux Paris">
                   <h4>Votre panier est prêt…</h4>
-                  <p>Pendant les Soldes d’hiver (jusqu’au 9 février), votre remise s’applique automatiquement sur les pièces concernées — aucun code à saisir.</p>
+                  <p>Pendant les Soldes d’hiver (jusqu’au 9 février), profitez de remises allant jusqu’à −60 % appliquées automatiquement au panier — aucun code à saisir.</p>
                   <p>Expédition depuis Paris sous 24 à 48h ouvrées · Livraison offerte dès 89 € en France.</p>
                   <span class="amb-email-btn">Continuer le paiement</span>
                 </div>
@@ -239,7 +323,7 @@
     root.innerHTML = `
       <div class="amb-bar">
         <div class="amb-seg" role="group" aria-label="切换时期氛围">
-          <button type="button" data-amb-mode="soldes" aria-pressed="${isSoldes}">冬促克制四件套（1月6日 08:00 起）</button>
+          <button type="button" data-amb-mode="soldes" aria-pressed="${isSoldes}">冬促氛围版（1月6日 08:00 起）</button>
           <button type="button" data-amb-mode="nouvel-an" aria-pressed="${!isSoldes}">元旦纯正价版（12/31–01/05）</button>
         </div>
         <div class="amb-seg" role="group" aria-label="切换预览设备">
@@ -317,6 +401,24 @@
         render();
       };
     });
+    root.querySelectorAll('[data-soldes-tier]').forEach((b) => {
+      b.onclick = () => {
+        soldesTier = b.dataset.soldesTier;
+        expanded = false;
+        render();
+      };
+    });
+    const moreBtn = root.querySelector('[data-amb-toggle-more]');
+    if (moreBtn) {
+      moreBtn.onclick = () => {
+        const wasExpanded = expanded;
+        expanded = !expanded;
+        render();
+        if (wasExpanded) {
+          root.querySelector('#amb-soldes-shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+    }
     const jumpBtn = root.querySelector('[data-jump-banner]');
     if (jumpBtn) {
       jumpBtn.onclick = () => api.navigate(jumpBtn.dataset.jumpBanner);

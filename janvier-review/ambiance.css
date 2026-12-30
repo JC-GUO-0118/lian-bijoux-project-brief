@@ -6,6 +6,11 @@
   --amb-emerald-soft: #edf4f3;
   --amb-stone: #e9e3db;
   --amb-muted: #5f5a53;
+  --amb-bordeaux: #8b2635;
+  --amb-bordeaux-deep: #6f1c29;
+  --amb-bordeaux-soft: #f9ecee;
+  --amb-bordeaux-border: #e3bcc3;
+  --amb-strike: #9a948d;
   min-height: calc(100dvh - var(--bar));
   background: #f5f4f1;
 }
@@ -162,8 +167,9 @@
 }
 
 .amb-nav .amb-nav-soldes {
-  color: var(--amb-emerald);
-  border-bottom: 1px solid rgba(29, 76, 80, 0.45);
+  color: var(--amb-bordeaux);
+  font-weight: 600;
+  border-bottom: 1.5px solid rgba(139, 38, 53, 0.55);
   padding-bottom: 2px;
 }
 
@@ -349,6 +355,14 @@
   margin-bottom: 8px;
 }
 
+.amb-eyebrow--soldes {
+  color: var(--amb-bordeaux);
+}
+
+.amb-intro-banner--soldes {
+  border-bottom-color: var(--amb-bordeaux-border);
+}
+
 .amb-intro-banner h2,
 .amb-section-head h2 {
   margin: 0;
@@ -447,6 +461,152 @@
 .amb-card-tag--warn {
   background: #fef3f2;
   color: #b42318;
+}
+
+.amb-card-sale-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: var(--amb-bordeaux);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  box-shadow: 0 2px 6px rgba(111, 28, 41, 0.22);
+}
+
+.amb-price-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-price-orig {
+  font-size: 12px;
+  color: var(--amb-strike);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+
+.amb-price-sale {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--amb-bordeaux);
+  white-space: nowrap;
+}
+
+.amb-discount-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--amb-bordeaux-soft);
+  color: var(--amb-bordeaux);
+  border: 1px solid var(--amb-bordeaux-border);
+}
+
+.amb-discount-chip--max {
+  background: var(--amb-bordeaux);
+  color: #fff;
+  border-color: var(--amb-bordeaux);
+}
+
+.amb-tier-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ede8e0;
+}
+
+.amb-tier-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amb-tier-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid #d9d2c7;
+  background: #fff;
+  color: #1c2a2b;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.amb-tier-tabs button .cnt {
+  font-size: 11.5px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-tier-tabs button:hover {
+  border-color: var(--amb-bordeaux);
+  color: var(--amb-bordeaux);
+}
+
+.amb-tier-tabs button[aria-pressed="true"] {
+  background: var(--amb-bordeaux);
+  border-color: var(--amb-bordeaux);
+  color: #fff;
+  font-weight: 600;
+}
+
+.amb-tier-tabs button[aria-pressed="true"] .cnt {
+  opacity: 0.88;
+}
+
+.amb-tier-meta {
+  font-size: 12.5px;
+  color: var(--amb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.amb-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.amb-more-btn {
+  padding: 10px 26px;
+  border: 1px solid var(--amb-emerald);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--amb-emerald);
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  transition: background 0.15s, color 0.15s;
+}
+
+.amb-more-btn:hover {
+  background: var(--amb-emerald);
+  color: #fff;
 }
 
 .amb-card-info {
@@ -573,12 +733,38 @@
   align-items: start;
 }
 
+.amb-pdp-media {
+  position: relative;
+  width: 100%;
+}
+
 .amb-pdp img {
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: 5px;
   background: #f2efea;
+  display: block;
+}
+
+.amb-price-line--pdp {
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.amb-price-line--pdp .amb-price-orig {
+  font-size: 14px;
+}
+
+.amb-price-line--pdp .amb-price-sale {
+  font-size: 19px;
+}
+
+.amb-price-line--pdp .amb-discount-chip {
+  margin-left: 4px;
+  font-size: 12px;
+  padding: 3px 9px;
 }
 
 .amb-pdp h3 {
@@ -607,6 +793,12 @@
   font-size: 12.5px;
   color: #163d40;
   line-height: 1.48;
+}
+
+.amb-pdp-box--soldes {
+  background: var(--amb-bordeaux-soft);
+  border-left-color: var(--amb-bordeaux);
+  color: var(--amb-bordeaux-deep);
 }
 
 .amb-pdp-cta {
@@ -801,6 +993,40 @@
   margin: 0 auto;
 }
 
+.amb-frame.mobile .amb-pdp-media {
+  max-width: 190px;
+  margin: 0 auto;
+}
+
+.amb-frame.mobile .amb-card-sale-badge {
+  top: 6px;
+  right: 6px;
+  font-size: 9px;
+  padding: 3px 6px;
+}
+
+.amb-frame.mobile .amb-price-line:not(.amb-price-line--pdp) {
+  gap: 4px;
+}
+
+.amb-frame.mobile .amb-price-line:not(.amb-price-line--pdp) .amb-price-orig {
+  font-size: 10.5px;
+}
+
+.amb-frame.mobile .amb-price-line:not(.amb-price-line--pdp) .amb-price-sale {
+  font-size: 12.5px;
+}
+
+.amb-frame.mobile .amb-price-line:not(.amb-price-line--pdp) .amb-discount-chip {
+  font-size: 10px;
+  padding: 1.5px 4.5px;
+}
+
+.amb-frame.mobile .amb-tier-tabs button {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
 .amb-frame.mobile .amb-intro-banner {
   padding: 20px 16px;
 }
@@ -868,5 +1094,28 @@
   .amb-frame.mobile {
     border-radius: 12px;
     box-shadow: 0 4px 18px rgba(20, 44, 46, 0.1);
+  }
+  .amb-card-sale-badge {
+    top: 6px;
+    right: 6px;
+    font-size: 9px;
+    padding: 3px 6px;
+  }
+  .amb-price-line:not(.amb-price-line--pdp) {
+    gap: 4px;
+  }
+  .amb-price-line:not(.amb-price-line--pdp) .amb-price-orig {
+    font-size: 10.5px;
+  }
+  .amb-price-line:not(.amb-price-line--pdp) .amb-price-sale {
+    font-size: 12.5px;
+  }
+  .amb-price-line:not(.amb-price-line--pdp) .amb-discount-chip {
+    font-size: 10px;
+    padding: 1.5px 4.5px;
+  }
+  .amb-tier-tabs button {
+    padding: 6px 11px;
+    font-size: 12px;
   }
 }
