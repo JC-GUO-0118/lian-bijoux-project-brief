@@ -17,9 +17,57 @@
   const NY_BESTSELLERS = ['N9+N14', 'R15', 'R25+R26', 'E16', 'R12', 'R6-SV+R6-GD', 'R7-SV+R7-GD', 'R9-SV+R9-GD'];
   const COLLAPSE_LIMIT = 12;
 
+  const POSITIONS = [
+    ['left-top', '左上'], ['center-top', '中上'], ['right-top', '右上'],
+    ['left-center', '左中'], ['center-center', '正中'], ['right-center', '右中'],
+    ['left-bottom', '左下'], ['center-bottom', '中下'], ['right-bottom', '右下']
+  ];
+  const POS_LABEL = Object.fromEntries(POSITIONS);
+  const TEXT_SWATCHES = [
+    ['auto', '自动', 'linear-gradient(135deg,#fff 50%,#173d43 50%)'],
+    ['#ffffff', '纯白'],
+    ['#f9f5f2', '暖米白'],
+    ['#e5c98b', '香槟金'],
+    ['#1d4c50', '深墨绿'],
+    ['#182020', '炭黑'],
+    ['#8b2635', '酒红']
+  ];
+  const BG_SWATCHES = [
+    ['default', '默认', 'linear-gradient(135deg,#fff 50%,#f9f5f2 50%)'],
+    ['#f9f5f2', '暖米白'],
+    ['#f3ede4', '亚麻米'],
+    ['#f4f5f6', '雾淡灰'],
+    ['#eef4f3', '淡玉青'],
+    ['#faf2f1', '浅香槟']
+  ];
+  const PROMO_SWATCHES = [
+    ['#8b2635', '法式酒红'],
+    ['#b81d24', '正红大促'],
+    ['#a63a2b', '赤陶砖红'],
+    ['#1d4c50', '品牌墨绿'],
+    ['#9e7432', '香槟鎏金'],
+    ['#182020', '黑金极简']
+  ];
+
+  function isLightHex(hex) {
+    const m = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return true;
+    const n = parseInt(m[1], 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 165;
+  }
+
+  function resolveHeroEffectiveColor(photoId, textColor) {
+    if (textColor && textColor !== 'auto') return textColor;
+    return String(photoId) === '3' || String(photoId) === '6' ? '#173d43' : '#ffffff';
+  }
+
   let mode = 'soldes'; // 'soldes' | 'nouvel-an'
   let soldesTier = 'all'; // 'all' | 'B1' | 'B2' | 'A2C'
   let expanded = false;
+  let stylePanelOpen = true;
   let manualDev = false;
   const smallMq = matchMedia('(max-width: 600px)');
   let device = smallMq.matches ? 'm' : 'pc';   // 'pc' | 'm'
@@ -119,6 +167,73 @@
     `;
   }
 
+  function applyLiveStyles(root, info, bannerKey) {
+    const api = window.JANVIER_STATE;
+    const frameEl = root.querySelector('.amb-frame');
+    const heroEl = root.querySelector('.amb-hero');
+    if (!api || !frameEl || !heroEl) return;
+
+    const design = api.getDesign();
+    const hs = api.getHeroStyle(bannerKey, info.idx);
+    const promo = /^#[0-9a-f]{6}$/i.test(design.promoColor || '') ? design.promoColor : '#8b2635';
+
+    frameEl.style.setProperty('--amb-promo', promo);
+    frameEl.style.setProperty('--amb-promo-soft', `color-mix(in srgb, ${promo} 10%, #ffffff)`);
+    frameEl.style.setProperty('--amb-promo-border', `color-mix(in srgb, ${promo} 30%, #ffffff)`);
+    frameEl.style.setProperty('--amb-promo-deep', `color-mix(in srgb, ${promo} 82%, #000000)`);
+
+    if (design.bgColor === 'default' || !/^#[0-9a-f]{6}$/i.test(design.bgColor || '')) {
+      frameEl.style.removeProperty('--amb-bg');
+      frameEl.style.removeProperty('--amb-bg-alt');
+      frameEl.style.removeProperty('--amb-frame-bg');
+    } else {
+      frameEl.style.setProperty('--amb-bg', design.bgColor);
+      frameEl.style.setProperty('--amb-bg-alt', `color-mix(in srgb, ${design.bgColor} 78%, #f3ece4)`);
+      frameEl.style.setProperty('--amb-frame-bg', design.bgColor);
+    }
+
+    const effColor = resolveHeroEffectiveColor(info.photoId, hs.textColor);
+    const lightText = isLightHex(effColor);
+    heroEl.dataset.pos = hs.pos;
+    heroEl.dataset.scrim = hs.scrim ? 'on' : 'off';
+    heroEl.dataset.textTone = lightText ? 'light' : 'dark';
+    heroEl.style.setProperty('--amb-hero-color', effColor);
+    heroEl.style.setProperty('--amb-hero-btn-bg', lightText ? '#ffffff' : effColor);
+    heroEl.style.setProperty('--amb-hero-btn-fg', lightText ? '#1d4c50' : '#ffffff');
+
+    const posReadout = root.querySelector('[data-pos-readout]');
+    if (posReadout) posReadout.textContent = POS_LABEL[hs.pos] || hs.pos;
+    root.querySelectorAll('[data-hero-pos]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.heroPos === hs.pos));
+    });
+    const scrimBtn = root.querySelector('[data-hero-scrim]');
+    if (scrimBtn) scrimBtn.setAttribute('aria-pressed', String(!!hs.scrim));
+
+    root.querySelectorAll('[data-hero-color]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.heroColor.toLowerCase() === String(hs.textColor).toLowerCase()));
+    });
+    root.querySelectorAll('[data-bg-color]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.bgColor.toLowerCase() === String(design.bgColor).toLowerCase()));
+    });
+    root.querySelectorAll('[data-promo-color]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.promoColor.toLowerCase() === promo.toLowerCase()));
+    });
+
+    const textRead = root.querySelector('[data-color-readout="text"]');
+    if (textRead) textRead.textContent = hs.textColor === 'auto' ? '自动' : hs.textColor.toUpperCase();
+    const bgRead = root.querySelector('[data-color-readout="bg"]');
+    if (bgRead) bgRead.textContent = design.bgColor === 'default' ? '默认' : design.bgColor.toUpperCase();
+    const promoRead = root.querySelector('[data-color-readout="promo"]');
+    if (promoRead) promoRead.textContent = promo.toUpperCase();
+
+    const textInput = root.querySelector('[data-color-input="text"]');
+    if (textInput && /^#[0-9a-f]{6}$/i.test(effColor)) textInput.value = effColor;
+    const bgInput = root.querySelector('[data-color-input="bg"]');
+    if (bgInput) bgInput.value = design.bgColor === 'default' ? '#f9f5f2' : design.bgColor;
+    const promoInput = root.querySelector('[data-color-input="promo"]');
+    if (promoInput) promoInput.value = promo;
+  }
+
   function render() {
     const root = document.getElementById('ambiance');
     if (!root || !window.CATALOG || !window.JANVIER_STATE) return;
@@ -128,6 +243,9 @@
     const bannerKey = isSoldes ? 'soldes' : 'nouvel-an';
     const info = api.getActiveBanner(bannerKey);
     const banners = api.getBanners(bannerKey);
+    const design = api.getDesign();
+    const hs = api.getHeroStyle(bannerKey, info.idx);
+    const effColor = resolveHeroEffectiveColor(info.photoId, hs.textColor);
     const imgPath = `assets/${info.photoId}${device === 'm' ? '-m' : '-pc'}.webp`;
 
     const deliveryText = isSoldes
@@ -345,6 +463,7 @@
                 <svg aria-hidden="true"><use href="#tick"/></svg><span>${info.isSelected ? '已选定此 Banner' : '选定此 Banner'}</span>
               </button>
               <button type="button" class="amb-pick-edit" data-amb-edit>微调文案</button>
+              <button type="button" class="amb-pick-toggle" data-toggle-style aria-expanded="${stylePanelOpen}">排版与配色 ${stylePanelOpen ? '▾' : '▸'}</button>
             </div>
           </div>
           <div class="amb-picker-list" data-count="${banners.length}" role="group" aria-label="${isSoldes ? '冬促' : '元旦'} Banner 列表">
@@ -363,6 +482,51 @@
               </button>`
               )
               .join('')}
+          </div>
+          <div class="amb-customizer"${stylePanelOpen ? '' : ' hidden'}>
+            <div class="amb-ctrl-group amb-ctrl-pos">
+              <div class="amb-ctrl-label"><span>文案排版</span><b data-pos-readout>${esc(POS_LABEL[hs.pos] || '左中')}</b></div>
+              <div class="amb-pos-row">
+                <div class="amb-pos-grid" role="group" aria-label="Banner 文案九宫格位置">
+                  ${POSITIONS.map(
+                    ([k, lbl]) =>
+                      `<button type="button" data-hero-pos="${k}" aria-label="${esc(lbl)}" title="${esc(lbl)}" aria-pressed="${hs.pos === k}"></button>`
+                  ).join('')}
+                </div>
+                <button type="button" class="amb-scrim-btn" data-hero-scrim aria-pressed="${!!hs.scrim}">柔和衬底</button>
+              </div>
+            </div>
+            <div class="amb-ctrl-group">
+              <div class="amb-ctrl-label"><span>Banner 字色</span><code data-color-readout="text">${hs.textColor === 'auto' ? '自动' : esc(hs.textColor.toUpperCase())}</code></div>
+              <div class="amb-swatches">
+                ${TEXT_SWATCHES.map(
+                  ([val, lbl, bg]) =>
+                    `<button type="button" class="amb-swatch" data-hero-color="${val}" title="${esc(lbl)}" aria-label="字色：${esc(lbl)}" style="background:${bg || val}" aria-pressed="${String(hs.textColor).toLowerCase() === val.toLowerCase()}"></button>`
+                ).join('')}
+                <label class="amb-color-pick" title="自定义字体颜色"><input type="color" data-color-input="text" aria-label="自定义 Banner 字体颜色" value="${/^#[0-9a-f]{6}$/i.test(effColor) ? effColor : '#ffffff'}"></label>
+              </div>
+            </div>
+            <div class="amb-ctrl-group">
+              <div class="amb-ctrl-label"><span>整站背景色</span><code data-color-readout="bg">${design.bgColor === 'default' ? '默认' : esc(design.bgColor.toUpperCase())}</code></div>
+              <div class="amb-swatches">
+                ${BG_SWATCHES.map(
+                  ([val, lbl, bg]) =>
+                    `<button type="button" class="amb-swatch" data-bg-color="${val}" title="${esc(lbl)}" aria-label="背景色：${esc(lbl)}" style="background:${bg || val}" aria-pressed="${String(design.bgColor).toLowerCase() === val.toLowerCase()}"></button>`
+                ).join('')}
+                <label class="amb-color-pick" title="自定义整站背景色"><input type="color" data-color-input="bg" aria-label="自定义整站背景色" value="${design.bgColor === 'default' ? '#f9f5f2' : esc(design.bgColor)}"></label>
+              </div>
+            </div>
+            <div class="amb-ctrl-group${isSoldes ? '' : ' is-muted'}">
+              <div class="amb-ctrl-label"><span>促销氛围色${isSoldes ? '' : '（切冬促可见）'}</span><code data-color-readout="promo">${esc((design.promoColor || '#8b2635').toUpperCase())}</code></div>
+              <div class="amb-swatches">
+                ${PROMO_SWATCHES.map(
+                  ([val, lbl]) =>
+                    `<button type="button" class="amb-swatch" data-promo-color="${val}" title="${esc(lbl)}" aria-label="促销色：${esc(lbl)}" style="background:${val}" aria-pressed="${String(design.promoColor).toLowerCase() === val.toLowerCase()}"></button>`
+                ).join('')}
+                <label class="amb-color-pick" title="自定义促销氛围色"><input type="color" data-color-input="promo" aria-label="自定义促销氛围色" value="${esc(design.promoColor || '#8b2635')}"></label>
+                <button type="button" class="amb-reset-btn" data-reset-design>恢复默认</button>
+              </div>
+            </div>
           </div>
           <div class="amb-picker-foot">${pickerFoot}</div>
         </div>
@@ -477,6 +641,78 @@
     if (editBtn) {
       editBtn.onclick = () => api.openEditorFor(bannerKey, info.idx);
     }
+    const toggleStyleBtn = root.querySelector('[data-toggle-style]');
+    if (toggleStyleBtn) {
+      toggleStyleBtn.onclick = () => {
+        stylePanelOpen = !stylePanelOpen;
+        const panel = root.querySelector('.amb-customizer');
+        if (panel) panel.hidden = !stylePanelOpen;
+        toggleStyleBtn.setAttribute('aria-expanded', String(stylePanelOpen));
+        toggleStyleBtn.textContent = `排版与配色 ${stylePanelOpen ? '▾' : '▸'}`;
+      };
+    }
+    root.querySelectorAll('[data-hero-pos]').forEach((btn) => {
+      btn.onclick = () => {
+        api.setHeroStyle(bannerKey, info.idx, { pos: btn.dataset.heroPos });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    });
+    const scrimBtn = root.querySelector('[data-hero-scrim]');
+    if (scrimBtn) {
+      scrimBtn.onclick = () => {
+        const cur = api.getHeroStyle(bannerKey, info.idx);
+        api.setHeroStyle(bannerKey, info.idx, { scrim: !cur.scrim });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    }
+    root.querySelectorAll('[data-hero-color]').forEach((btn) => {
+      btn.onclick = () => {
+        api.setHeroStyle(bannerKey, info.idx, { textColor: btn.dataset.heroColor });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    });
+    root.querySelectorAll('[data-bg-color]').forEach((btn) => {
+      btn.onclick = () => {
+        api.setDesign({ bgColor: btn.dataset.bgColor });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    });
+    root.querySelectorAll('[data-promo-color]').forEach((btn) => {
+      btn.onclick = () => {
+        api.setDesign({ promoColor: btn.dataset.promoColor });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    });
+    const textInput = root.querySelector('[data-color-input="text"]');
+    if (textInput) {
+      textInput.oninput = () => {
+        api.setHeroStyle(bannerKey, info.idx, { textColor: textInput.value });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    }
+    const bgInput = root.querySelector('[data-color-input="bg"]');
+    if (bgInput) {
+      bgInput.oninput = () => {
+        api.setDesign({ bgColor: bgInput.value });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    }
+    const promoInput = root.querySelector('[data-color-input="promo"]');
+    if (promoInput) {
+      promoInput.oninput = () => {
+        api.setDesign({ promoColor: promoInput.value });
+        applyLiveStyles(root, info, bannerKey);
+      };
+    }
+    const resetDesignBtn = root.querySelector('[data-reset-design]');
+    if (resetDesignBtn) {
+      resetDesignBtn.onclick = () => {
+        api.resetDesign(bannerKey, info.idx);
+        render();
+      };
+    }
+
+    applyLiveStyles(root, info, bannerKey);
   }
 
   window.renderAmbiance = render;

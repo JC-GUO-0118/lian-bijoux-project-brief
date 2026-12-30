@@ -49,11 +49,28 @@ const label = key=>key==='nouvel-an'?'元旦':'冬促';
 const letter=i=>'ABCD'[i];
 const name=(key,i)=>letter(i)+' · '+campaign[key][i][1];
 const storeKey='lian-janvier-v2';
-let state={selected:{},positions:{},edits:{},notes:''},stored=true;
+const defaultDesign=()=>({promoColor:'#8b2635',bgColor:'default',hero:{}});
+const POS_NAMES={'left-top':'左上','center-top':'中上','right-top':'右上','left-center':'左中','center-center':'正中','right-center':'右中','left-bottom':'左下','center-bottom':'中下','right-bottom':'右下'};
+let state={selected:{},positions:{},edits:{},notes:'',design:defaultDesign()},stored=true;
 try {
  const raw=JSON.parse(localStorage.getItem(storeKey));
- if(raw&&raw.selected&&raw.edits&&raw.positions)state=raw;
+ if(raw&&raw.selected&&raw.edits&&raw.positions){
+  state=raw;
+  if(!state.design||typeof state.design!=='object')state.design=defaultDesign();
+  if(!state.design.promoColor)state.design.promoColor='#8b2635';
+  if(!state.design.bgColor)state.design.bgColor='default';
+  if(!state.design.hero||typeof state.design.hero!=='object')state.design.hero={};
+ }
 }catch(e){stored=false}
+function applyGlobalPromoColor(hex){
+ const c=/^#[0-9a-fA-F]{6}$/.test(String(hex||''))?hex:'#8b2635';
+ const rs=document.documentElement.style;
+ rs.setProperty('--jg-promo',c);
+ rs.setProperty('--jg-promo-soft',`color-mix(in srgb, ${c} 10%, #ffffff)`);
+ rs.setProperty('--jg-promo-border',`color-mix(in srgb, ${c} 30%, #ffffff)`);
+ rs.setProperty('--jg-promo-deep',`color-mix(in srgb, ${c} 82%, #000000)`);
+}
+applyGlobalPromoColor(state.design.promoColor);
 function save(){
  try{localStorage.setItem(storeKey,JSON.stringify(state));}
  catch(e){stored=false}
@@ -283,9 +300,15 @@ function feedback(){
    const val=info[f].trim();
    if(val||copy(key,index,true)[f])lines.push(columnNames[f]+'　'+(val||'留空'));
   });
+  const hs=janvierApi.getHeroStyle(key,index);
+  if(hs.pos!=='left-center'||hs.textColor!=='auto'||hs.scrim){
+   lines.push('排版与字色　位置：'+(POS_NAMES[hs.pos]||hs.pos)+' · 字色：'+(hs.textColor==='auto'?'默认自动':hs.textColor)+(hs.scrim?' · 柔和衬底':''));
+  }
  }
+ const bgLabel=state.design.bgColor==='default'?'默认暖白':state.design.bgColor;
+ const promoLabel=state.design.promoColor;
  if(state.notes.trim())lines.push('','其他意见　'+state.notes.trim());
- lines.push('','整站视觉氛围　元旦纯正价版（12/31–01/05）+ 冬促酒红点缀氛围版（01/06 08:00 CET 起，右上角 SOLDES 标、吊牌价划线 + 酒红现价与 −60%/−40%/−20% 徽章、按档位切换）');
+ lines.push('','整站视觉氛围　元旦纯正价版（12/31–01/05）+ 冬促氛围版（01/06 08:00 CET 起，右上角 SOLDES 标、吊牌价划线 + 现价与 −60%/−40%/−20% 徽章、按档位切换） · 背景色：'+bgLabel+' · 促销色：'+promoLabel);
  return lines.join('\n');
 }
 function showResults(){
@@ -306,7 +329,9 @@ function showResults(){
   edit.onclick=()=>{result.close();if(picked)state.positions[key]=index;navigate(key)};
   line.append(desc,edit);$('choices').append(line);
  }
- $('ambiance-summary').innerHTML='<strong>整站视觉氛围：</strong>元旦纯正价版（12/31–01/05）+ 冬促酒红点缀氛围版（01/06 08:00 CET 起，右上角 SOLDES 标、吊牌价划线 + 酒红现价与 −60%/−40%/−20% 徽章、支持按档位一键切换）';
+ const bgLabel=state.design.bgColor==='default'?'默认暖白':state.design.bgColor;
+ const promoLabel=state.design.promoColor;
+ $('ambiance-summary').innerHTML='<strong>整站视觉氛围：</strong>元旦纯正价版（12/31–01/05）+ 冬促氛围版（01/06 08:00 CET 起）· 背景色 '+bgLabel+' · 促销色 '+promoLabel;
  $('notes').value=state.notes;
  $('manual').hidden=true;
  $('copyhint').textContent=stored?'选稿只保存在当前浏览器。复制后粘贴到微信，即可发给设计师。':'此浏览器限制了本地保存，请在离开前复制反馈。';
@@ -401,6 +426,31 @@ const janvierApi={
   state.positions[key]=idx;save();
   navigate(key);
   editing(true);
+ },
+ getDesign(){
+  return state.design;
+ },
+ setDesign(patch){
+  if(!patch||typeof patch!=='object')return;
+  state.design={...state.design,...patch};
+  applyGlobalPromoColor(state.design.promoColor);
+  save();
+ },
+ getHeroStyle(key,idx){
+  return {pos:'left-center',textColor:'auto',scrim:false,...(state.design.hero[key+idx]||{})};
+ },
+ setHeroStyle(key,idx,patch){
+  if(!patch||typeof patch!=='object')return;
+  const k=key+idx;
+  state.design.hero[k]={...this.getHeroStyle(key,idx),...patch};
+  save();
+ },
+ resetDesign(key,idx){
+  state.design.promoColor='#8b2635';
+  state.design.bgColor='default';
+  delete state.design.hero[key+idx];
+  applyGlobalPromoColor('#8b2635');
+  save();
  }
 };
 window.JANVIER_STATE=janvierApi;
