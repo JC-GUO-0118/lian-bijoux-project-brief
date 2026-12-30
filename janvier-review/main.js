@@ -219,17 +219,7 @@ function route(){
 }
 function navigate(next){
  if(location.hash!=='#'+next)history.pushState(null,'','#'+next);
- window.JANVIER_STATE={
- navigate,
- getActiveBanner(key){
-  const defaultIdx=key==='soldes'?2:0; // Default Soldes C (B13 stock 5), New Year A
-  const idx=has(key)?state.selected[key]:(Number.isInteger(state.positions[key])&&campaign[key][state.positions[key]]?state.positions[key]:defaultIdx);
-  const asset=campaign[key][idx];
-  const values=copy(key,idx);
-  return {key,idx,photoId:asset[0],sku:asset[2],label:name(key,idx),tag:values.tag,headline:values.headline,sub:values.sub,deal:values.deal,cta:values.cta};
- }
-};
-route();
+ route();
 }
 window.addEventListener('hashchange',route);
 $('tabs').onclick=e=>{const b=e.target.closest('a');if(b){e.preventDefault();navigate(b.dataset.tab)}};
@@ -350,16 +340,70 @@ $('copy-result').onclick=async()=>{
   $('copyhint').textContent='浏览器未允许直接写入剪贴板，请长按上方文字复制。';
  }
 };
-window.JANVIER_STATE={
+const getActiveIndex = key => {
+ const list=campaign[key];
+ const defaultIdx=key==='soldes'?2:0;
+ if(Number.isInteger(state.positions[key])&&list[state.positions[key]])return state.positions[key];
+ if(has(key))return state.selected[key];
+ return defaultIdx;
+};
+const stockOf = photoId => window.BANNER_META?.[String(photoId)] || null;
+const janvierApi={
  navigate,
+ getActiveIndex,
  getActiveBanner(key){
-  const defaultIdx=key==='soldes'?2:0; // Default Soldes C (B13 stock 5), New Year A
-  const idx=has(key)?state.selected[key]:(Number.isInteger(state.positions[key])&&campaign[key][state.positions[key]]?state.positions[key]:defaultIdx);
-  const asset=campaign[key][idx];
+  const list=campaign[key];
+  const idx=getActiveIndex(key);
+  const asset=list[idx];
   const values=copy(key,idx);
-  return {key,idx,photoId:asset[0],sku:asset[2],label:name(key,idx),tag:values.tag,headline:values.headline,sub:values.sub,deal:values.deal,cta:values.cta};
+  const bm=stockOf(asset[0]);
+  return {
+   key,idx,total:list.length,
+   letter:letter(idx),title:asset[1],
+   photoId:asset[0],sku:asset[2],label:name(key,idx),
+   tag:values.tag,headline:values.headline,sub:values.sub,deal:values.deal,cta:values.cta,
+   isSelected:state.selected[key]===idx,
+   stockBadge:bm?.badge||'',stockLevel:bm?.level||'',stockNote:bm?.note||''
+  };
+ },
+ getBanners(key){
+  const activeIdx=getActiveIndex(key);
+  return campaign[key].map((asset,idx)=>{
+   const bm=stockOf(asset[0]);
+   return {
+    key,idx,letter:letter(idx),title:asset[1],label:name(key,idx),
+    photoId:asset[0],sku:asset[2],thumb:pic(asset[0],false),
+    isActive:idx===activeIdx,
+    isSelected:state.selected[key]===idx,
+    stockBadge:bm?.badge||'',stockLevel:bm?.level||'',stockNote:bm?.note||''
+   };
+  });
+ },
+ setBannerPos(key,idx){
+  const list=campaign[key];
+  if(!list)return;
+  const normIdx=((idx%list.length)+list.length)%list.length;
+  state.positions[key]=normIdx;save();
+ },
+ toggleSelectBanner(key,idx){
+  const list=campaign[key];
+  if(!list||!list[idx])return false;
+  const picked=state.selected[key]!==idx;
+  state.selected[key]=picked?idx:null;
+  state.positions[key]=idx;
+  save();count();
+  flash(picked?'已选定 '+label(key)+' '+name(key,idx):'已取消选择');
+  return picked;
+ },
+ openEditorFor(key,idx){
+  const list=campaign[key];
+  if(!list||!list[idx])return;
+  state.positions[key]=idx;save();
+  navigate(key);
+  editing(true);
  }
 };
+window.JANVIER_STATE=janvierApi;
 route();
 new ResizeObserver(()=>fitText()).observe(frame);
 document.fonts.ready.then(fitText);

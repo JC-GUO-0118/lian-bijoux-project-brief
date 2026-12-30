@@ -127,6 +127,7 @@
     const isSoldes = mode === 'soldes';
     const bannerKey = isSoldes ? 'soldes' : 'nouvel-an';
     const info = api.getActiveBanner(bannerKey);
+    const banners = api.getBanners(bannerKey);
     const imgPath = `assets/${info.photoId}${device === 'm' ? '-m' : '-pc'}.webp`;
 
     const deliveryText = isSoldes
@@ -160,9 +161,9 @@
       ['A2C', '−20 %', a2cItems.length, 'A2+C · 8折']
     ];
 
-    const noteLine = isSoldes
-      ? `当前套用：<strong>冬促 ${esc(info.label)}</strong>（${esc(info.sku)}）· 卡片按 100% 吊牌价直划并配右上角 SOLDES 标、酒红现价与右侧 −60% / −40% / −20% 折扣标，支持按档位一键切换（1月24日前若需严格按圣诞 85 折 30 天基准合规，上线前可切换为 −50% 口径）。`
-      : `当前套用：<strong>元旦 ${esc(info.label)}</strong>（${esc(info.sku)}）· 12 月 31 日—1 月 5 日纯正价新年祝福态，全站零 Soldes 字样，平稳承接元旦及节后浏览。`;
+    const pickerFoot = isSoldes
+      ? `${info.stockNote ? `库存提醒：${esc(info.stockNote)} · ` : ''}当前按 100% 吊牌价直划演示 · 本地预览未改动线上店铺`
+      : `${info.stockNote ? `库存提醒：${esc(info.stockNote)} · ` : ''}12月31日—1月5日纯正价态 · 零 Soldes 字样`;
 
     const bodyHtml = isSoldes
       ? `
@@ -330,16 +331,40 @@
           <button type="button" data-amb-dev="pc" aria-pressed="${device === 'pc'}">电脑</button>
           <button type="button" data-amb-dev="m" aria-pressed="${device === 'm'}">手机</button>
         </div>
-        <div class="amb-meta">
-          <span>Banner：${esc(info.label)}</span>
-          <button type="button" data-jump-banner="${bannerKey}">去更换</button>
-        </div>
       </div>
 
       <div class="amb-stage">
-        <div class="amb-note">
-          <span>${noteLine}</span>
-          <span>本地演示预览 · 未改动线上店铺</span>
+        <div class="amb-banner-picker" aria-label="切换首页 Banner">
+          <div class="amb-picker-head">
+            <div class="amb-picker-title">
+              <strong>切换首页 Banner（共 ${banners.length} 套）</strong>
+              ${info.stockBadge ? `<span class="stock-chip ${esc(info.stockLevel || 'ok')}">${esc(info.stockBadge)}</span>` : ''}
+            </div>
+            <div class="amb-picker-acts">
+              <button type="button" class="amb-pick-choose${info.isSelected ? ' is-selected' : ''}" data-amb-choose aria-pressed="${info.isSelected}">
+                <svg aria-hidden="true"><use href="#tick"/></svg><span>${info.isSelected ? '已选定此 Banner' : '选定此 Banner'}</span>
+              </button>
+              <button type="button" class="amb-pick-edit" data-amb-edit>微调文案</button>
+            </div>
+          </div>
+          <div class="amb-picker-list" data-count="${banners.length}" role="group" aria-label="${isSoldes ? '冬促' : '元旦'} Banner 列表">
+            ${banners
+              .map(
+                (b) => `
+              <button type="button" class="amb-banner-opt" data-amb-banner="${b.idx}" aria-current="${b.isActive}">
+                <span class="amb-banner-thumb">
+                  <img src="${esc(b.thumb)}" alt="${esc(b.label)}">
+                  ${b.isSelected ? '<span class="amb-banner-marked" aria-label="已选定"><svg aria-hidden="true"><use href="#tick"/></svg></span>' : ''}
+                </span>
+                <span class="amb-banner-meta">
+                  <b>${esc(b.letter)} · ${esc(b.title)}</b>
+                  <small>${esc(b.sku)}${b.stockBadge ? ' · ' + esc(b.stockBadge) : ''}</small>
+                </span>
+              </button>`
+              )
+              .join('')}
+          </div>
+          <div class="amb-picker-foot">${pickerFoot}</div>
         </div>
 
         <div class="amb-frame ${device === 'm' ? 'mobile' : ''}">
@@ -366,6 +391,8 @@
 
           <section class="amb-hero" data-photo="${info.photoId}" lang="fr">
             <img class="amb-hero-img" src="${esc(imgPath)}" alt="${esc(info.headline)}">
+            <button type="button" class="amb-hero-nav amb-hero-prev" data-amb-step="-1" aria-label="上一套 Banner"><svg aria-hidden="true"><use href="#prev"/></svg></button>
+            <button type="button" class="amb-hero-nav amb-hero-next" data-amb-step="1" aria-label="下一套 Banner"><svg aria-hidden="true"><use href="#next"/></svg></button>
             <div class="amb-hero-copy">
               ${info.tag ? `<div class="amb-hero-tag">${esc(info.tag)}</div>` : ''}
               <h1 class="amb-hero-h">${esc(info.headline)}</h1>
@@ -375,6 +402,14 @@
                 <span class="amb-btn-primary">Découvrir les best-sellers</span>
                 <span class="amb-btn-secondary">${isSoldes ? 'Voir les Soldes d’hiver' : 'Découvrir la maison'}</span>
               </div>
+            </div>
+            <div class="amb-hero-dots" role="group" aria-label="Banner 页码">
+              ${banners
+                .map(
+                  (b) =>
+                    `<button type="button" data-amb-banner="${b.idx}" aria-label="切换到 ${esc(b.label)}" aria-current="${b.isActive}"></button>`
+                )
+                .join('')}
             </div>
           </section>
 
@@ -419,9 +454,28 @@
         }
       };
     }
-    const jumpBtn = root.querySelector('[data-jump-banner]');
-    if (jumpBtn) {
-      jumpBtn.onclick = () => api.navigate(jumpBtn.dataset.jumpBanner);
+    root.querySelectorAll('[data-amb-banner]').forEach((b) => {
+      b.onclick = () => {
+        api.setBannerPos(bannerKey, Number(b.dataset.ambBanner));
+        render();
+      };
+    });
+    root.querySelectorAll('[data-amb-step]').forEach((b) => {
+      b.onclick = () => {
+        api.setBannerPos(bannerKey, info.idx + Number(b.dataset.ambStep));
+        render();
+      };
+    });
+    const chooseBtn = root.querySelector('[data-amb-choose]');
+    if (chooseBtn) {
+      chooseBtn.onclick = () => {
+        api.toggleSelectBanner(bannerKey, info.idx);
+        render();
+      };
+    }
+    const editBtn = root.querySelector('[data-amb-edit]');
+    if (editBtn) {
+      editBtn.onclick = () => api.openEditorFor(bannerKey, info.idx);
     }
   }
 
