@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d4c50">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>LIÁN Bijoux Paris · 一月审稿演示（商品图 · 元旦 · 冬促 · 整站氛围）</title>
+  <link rel="icon" href="lian.svg" type="image/svg+xml">
+  <link rel="preload" href="playfair.ttf" as="font" type="font/ttf" crossorigin>
+  <link href="gallery.css" rel="stylesheet">
+  <link href="main.css" rel="stylesheet">
+  <link href="ambiance.css" rel="stylesheet">
+  <script src="soldes-meta.js" defer></script>
+  <script src="catalog.js" defer></script>
+  <script src="gallery.js" defer></script>
+  <script src="ambiance.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="8.1"/><path d="m16 16 6.5 6.5"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M1 3h21M1 12h21M1 21h21"/></symbol>
+ <symbol id="account" viewBox="0 0 24 24"><circle cx="12" cy="6" r="4.8"/><path d="M2.4 22.4c0-5.7 3.8-8.3 9.6-8.3s9.6 2.6 9.6 8.3z"/></symbol>
+ <symbol id="bag" viewBox="0 0 24 24"><path d="M4.5 2H20L21.1 18Q21.4 22 17 22H7Q2.6 22 3 18ZM7.6 2c0 8.2 8.8 8.2 8.8 0"/></symbol>
+ <symbol id="pencil" viewBox="0 0 24 24"><path d="M13 5H4q-1 0-1 1v14q0 1 1 1h14q1 0 1-1v-8M9 12 19 2l3 3-10 10-4 1zM17 4l3 3"/></symbol>
+ <symbol id="save" viewBox="0 0 24 24"><path d="M5 22V4q0-2 2-2h10q2 0 2 2v18L12 17z"/></symbol>
+ <symbol id="pc" viewBox="0 0 24 24"><rect x="1.5" y="3" width="21" height="14.5" rx="1.8"/><path d="M12 18v3m-5 0h10"/></symbol>
+ <symbol id="mobile" viewBox="0 0 24 24"><rect x="5.7" y="1.2" width="12.6" height="21.6" rx="2.4"/><path d="M10.5 19.5h3"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path d="m3 12 6 6L21 5"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="7" width="13" height="15" rx="1.5"/><path d="M15.5 4V2H3v15h2"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M1.5 12Q12 -4 22.5 12Q12 28 1.5 12Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+ <symbol id="prev" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+</svg>
+<nav id="review" aria-label="一月选稿" lang="zh-CN">
+ <div class="month" lang="fr">Janvier</div>
+ <div id="tabs">
+  <a href="#bijoux" data-tab="bijoux" aria-current="page">商品图库</a>
+  <a href="#nouvel-an" data-tab="nouvel-an">元旦选稿</a>
+  <a href="#soldes" data-tab="soldes">冬促选稿</a>
+  <a href="#ambiance" data-tab="ambiance"><span class="tab-full">整站视觉氛围</span><span class="tab-short">整站氛围</span></a>
+ </div>
+ <button id="show-result"><svg><use href="#save"/></svg>选稿单 <span id="total">0/2</span></button>
+</nav>
+<main>
+ <div id="listing">
+  <div id="shop-top"></div>
+  <section id="gallery" aria-label="Tous les bijoux"></section>
+  <footer id="shop-end">
+   <img src="lian.svg" alt="LIÁN Bijoux Paris" width="93">
+   <div><a href="https://lianbijouxparis.com/pages/notre-histoire" target="_blank" rel="noopener">Notre histoire</a>
+   <a href="https://lianbijouxparis.com/pages/materiaux-et-entretien" target="_blank" rel="noopener">Matériaux et entretien</a>
+   <a href="https://lianbijouxparis.com/pages/contact" target="_blank" rel="noopener">Contact</a></div>
+   <button id="to-top">Haut de page</button>
+  </footer>
+ </div>
+ <section id="studio" lang="zh-CN" hidden>
+  <div id="studio-bar">
+   <div class="design-label"><strong id="des-name"></strong> <span id="des-sku"></span> <span id="des-stock" class="stock-chip" hidden></span></div>
+   <div id="devices" aria-label="预览设备">
+    <button data-size="pc" aria-label="电脑端"><svg><use href="#pc"/></svg>电脑</button>
+    <button data-size="m" aria-label="手机端"><svg><use href="#mobile"/></svg>手机</button>
+   </div>
+   <div class="studio-acts">
+    <button id="toggle-copy" class="quiet" aria-label="显示或隐藏文案" title="显示或隐藏文案"><svg><use href="#eye"/></svg><span>隐藏文案</span></button>
+    <button id="edit" aria-controls="editor" aria-expanded="false"><svg><use href="#pencil"/></svg><span>编辑文案</span></button>
+    <button id="choose" class="primary"><svg><use href="#tick"/></svg><span>选定此款</span></button>
+   </div>
+  </div>
+  <div id="workspace">
+   <div id="stage">
+    <div id="frame">
+     <div id="mirror-top" lang="fr"></div>
+     <div id="hero" lang="fr" aria-roledescription="carrousel">
+       <div id="hero-bg"><img id="hero-pic" src="assets/1-pc.webp" alt="" fetchpriority="high"></div>
+       <div id="typeset"><div id="overline"></div><h1 id="headline"></h1><p id="lede"></p><p id="discount"></p><a id="cta" target="_blank" rel="noopener"></a></div>
+     </div>
+    </div>
+    <div id="rail">
+     <button id="left" class="ui-chevron" aria-label="上一个方案"><svg><use href="#prev"/></svg></button>
+     <div id="reels"></div>
+     <button id="right" class="ui-chevron" aria-label="下一个方案"><svg><use href="#next"/></svg></button>
+    </div>
+    <p id="banner-note" class="banner-note" hidden></p>
+   </div>
+   <aside id="editor" hidden>
+    <div class="panel-head"><div><h2>编辑文案</h2><p id="ed-name"></p></div><button class="x" id="done" aria-label="收起编辑面板"><svg><use href="#close"/></svg></button></div>
+    <form id="fields" autocomplete="off">
+      <label>主题小标<input name="tag" maxlength="44"></label>
+      <label>主标题<input name="headline" maxlength="60"></label>
+      <label>副标题<input name="sub" maxlength="94" placeholder="可留空"></label>
+      <label id="deal-field">折扣<input name="deal" maxlength="35" placeholder="可留空"></label>
+      <label>按钮文字<input name="cta" maxlength="45"></label>
+      <label>修改意见<textarea name="note" rows="2" maxlength="800" placeholder="如色调、构图、首饰细节…"></textarea></label>
+    </form>
+    <p id="compliance-tip" class="compliance-tip" hidden>法国合规提示：12 月 25 日刚结束全站 85 折，1 月 6 日开促时相对近 30 天最低价的最高真实降幅约 −53 %，对外宜标「最高 −50 %」或实付一口价。</p>
+    <div class="panel-acts"><button id="reset">恢复默认文案</button><button id="apply" class="primary">完成编辑</button></div>
+    <p class="note">修改会在当前浏览器保存。选定方案后，在选稿单中复制反馈。</p>
+   </aside>
+  </div>
+ </section>
+ <section id="ambiance" lang="zh-CN" hidden></section>
+</main>
+<dialog id="result" lang="zh-CN" aria-labelledby="result-title">
+ <div class="panel-head"><h2 id="result-title">一月选稿单</h2><button class="x" aria-label="关闭选稿单" id="dismiss"><svg><use href="#close"/></svg></button></div>
+ <div id="choices"></div>
+ <div id="ambiance-summary" class="amb-summary"></div>
+ <label class="remark">其他意见<textarea id="notes" rows="2" maxlength="1200" placeholder="可补充商品图底色、款号或其他建议"></textarea></label>
+ <div id="manual" hidden><textarea id="copyText" readonly rows="8" aria-label="反馈文本"></textarea></div>
+ <p class="note" id="copyhint">选稿只保存在当前浏览器。复制后粘贴到微信，即可发给团队确认。</p>
+ <button class="primary" id="copy-result"><svg><use href="#copy"/></svg>复制选稿结果</button>
+</dialog>
+<div id="flash" role="status" lang="zh-CN"></div>
+</body></html>
